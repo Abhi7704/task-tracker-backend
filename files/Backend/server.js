@@ -3,10 +3,20 @@ const mongoose = require('mongoose');
 const cors     = require('cors');
 require('dotenv').config();
 
+process.on('uncaughtException', (err) => {
+  console.error('Uncaught Exception:', err);
+  process.exit(1);
+});
+process.on('unhandledRejection', (reason) => {
+  console.error('Unhandled Rejection:', reason);
+  process.exit(1);
+});
+
 const app = express();
 
 app.use(cors({ origin: '*' }));
 app.use(express.json());
+app.get('/ping', (req, res) => res.send('pong'));
 
 // Routes
 app.use('/api/auth',          require('./routes/auth'));
@@ -54,8 +64,12 @@ app.get('/files/:filename', async (req, res) => {
 mongoose.connect(process.env.MONGO_URI)
   .then(() => {
     console.log('✅ MongoDB connected');
-    app.listen(process.env.PORT, () =>
-      console.log(`🚀 Server running on http://localhost:${process.env.PORT}`)
+    const PORT = process.env.PORT || 5007;
+    app.listen(PORT, '0.0.0.0', () =>
+      console.log(`🚀 Server running on port ${PORT}`)
     );
   })
-  .catch(err => console.error('❌ MongoDB error:', err));
+  .catch(err => {
+    console.error('❌ MongoDB error:', err);
+    process.exit(1);
+  });
